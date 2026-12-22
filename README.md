@@ -207,3 +207,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and 
 > *Made using AI agents, supervised by [Rooney Pinto](https://github.com/rooneypinto).*
 
 Firmware source code released under the [MIT License](./LICENSE).
+
+---
+
+If **Cardputer Classicals.de** brings classical music to your M5Stack Cardputer-Adv, consider giving it a ⭐️! Feel free to [open an issue](https://github.com/rooneypinto/Cardputer-ClassicalsDE/issues) with ideas for new features, UI improvements, or catalog additions.
