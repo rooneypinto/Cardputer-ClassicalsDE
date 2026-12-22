@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-label="Cardputer Classicals.de UI Preview">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0b10"/>
+      <stop offset="100%" stop-color="#171520"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#f6d365"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="340" rx="18" fill="url(#bgGrad)"/>
+
+  <!-- Top branding -->
+  <text x="440" y="38" text-anchor="middle" fill="#f6d365" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="bold" letter-spacing="1">Cardputer Classicals.de</text>
+  <text x="440" y="59" text-anchor="middle" fill="#9a96a8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13">M5Stack Cardputer-Adv · 1,225+ Built-in Recordings · Wi-Fi Streaming &amp; Offline microSD · ES8311 + 3.5 mm Audio</text>
+
+  <!-- Left Device Frame: Composers Browser -->
+  <g transform="translate(55, 86)" filter="url(#shadow)">
+    <rect x="0" y="0" width="352" height="206" rx="14" fill="#23232c" stroke="#3a3848" stroke-width="2"/>
+    <rect x="16" y="14" width="320" height="178" rx="6" fill="#000000" stroke="#444054" stroke-width="1.5"/>
+    <!-- Header -->
+    <rect x="17" y="15" width="318" height="28" rx="4" fill="#1c1b22"/>
+    <line x1="17" y1="43" x2="335" y2="43" stroke="#8a6d20" stroke-width="1.5"/>
+    <text x="27" y="34" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="15" font-weight="bold">Composers</text>
+    <text x="266" y="33" fill="#f6d365" font-family="monospace" font-size="11" font-weight="bold">SD</text>
+    <text x="292" y="33" fill="#34d399" font-family="monospace" font-size="11" font-weight="bold">WIFI</text>
+    <!-- List rows -->
+    <text x="27" y="66" fill="#f5f0e6" font-family="-apple-system, sans-serif" font-size="15">Johann Sebastian Bach</text>
+    <text x="322" y="66" text-anchor="end" fill="#8e8a98" font-family="monospace" font-size="13">54</text>
+
+    <rect x="21" y="74" width="310" height="24" rx="3" fill="#292638"/>
+    <text x="27" y="91" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="15" font-weight="bold">Ludwig van Beethoven</text>
+    <text x="322" y="91" text-anchor="end" fill="#c9b680" font-family="monospace" font-size="13">72</text>
+
+    <text x="27" y="116" fill="#f5f0e6" font-family="-apple-system, sans-serif" font-size="15">Johannes Brahms</text>
+    <text x="322" y="116" text-anchor="end" fill="#8e8a98" font-family="monospace" font-size="13">38</text>
+
+    <text x="27" y="141" fill="#f5f0e6" font-family="-apple-system, sans-serif" font-size="15">Frederic Chopin</text>
+    <text x="322" y="141" text-anchor="end" fill="#8e8a98" font-family="monospace" font-size="13">96</text>
+
+    <text x="27" y="166" fill="#f5f0e6" font-family="-apple-system, sans-serif" font-size="15">Claude Debussy</text>
+    <text x="322" y="166" text-anchor="end" fill="#8e8a98" font-family="monospace" font-size="13">29</text>
+
+    <!-- Footer -->
+    <rect x="17" y="174" width="318" height="17" rx="2" fill="#1c1b22"/>
+    <line x1="17" y1="174" x2="335" y2="174" stroke="#8a6d20" stroke-width="1"/>
+    <text x="24" y="186" fill="#8e8a98" font-family="monospace" font-size="10">A-Z:Jump  ;/.:Move  ENT:Open  ESC:Back</text>
+  </g>
+
+  <!-- Right Device Frame: Now Playing -->
+  <g transform="translate(473, 86)" filter="url(#shadow)">
+    <rect x="0" y="0" width="352" height="206" rx="14" fill="#23232c" stroke="#3a3848" stroke-width="2"/>
+    <rect x="16" y="14" width="320" height="178" rx="6" fill="#000000" stroke="#444054" stroke-width="1.5"/>
+    <!-- Header -->
+    <rect x="17" y="15" width="318" height="28" rx="4" fill="#1c1b22"/>
+    <line x1="17" y1="43" x2="335" y2="43" stroke="#8a6d20" stroke-width="1.5"/>
+    <text x="27" y="34" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="15" font-weight="bold">Now Playing</text>
+    <text x="266" y="33" fill="#f6d365" font-family="monospace" font-size="11" font-weight="bold">SD</text>
+    <text x="292" y="33" fill="#34d399" font-family="monospace" font-size="11" font-weight="bold">WIFI</text>
+    <!-- Composer & Title -->
+    <text x="27" y="66" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="14">Ludwig van Beethoven</text>
+    <text x="27" y="90" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="17" font-weight="bold">Coriolan Overture, Op. 62</text>
+    <!-- Status & badges -->
+    <text x="27" y="114" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="bold">PLAYING</text>
+    <text x="218" y="114" fill="#34d399" font-family="monospace" font-size="11">[SD]</text>
+    <text x="262" y="114" fill="#f6d365" font-family="monospace" font-size="11">[SHF]</text>
+    <!-- Progress bar -->
+    <rect x="27" y="126" width="298" height="11" rx="2" fill="#111018" stroke="#8a6d20" stroke-width="1.2"/>
+    <rect x="29" y="128" width="168" height="7" rx="1" fill="url(#goldGrad)"/>
+    <!-- Time & Volume -->
+    <text x="27" y="159" fill="#ffffff" font-family="monospace" font-size="16" font-weight="bold">04:32</text>
+    <text x="80" y="159" fill="#8e8a98" font-family="monospace" font-size="15">/08:19</text>
+    <text x="324" y="159" text-anchor="end" fill="#f6d365" font-family="monospace" font-size="15" font-weight="bold">VOL 75%</text>
+    <!-- Footer -->
+    <rect x="17" y="174" width="318" height="17" rx="2" fill="#1c1b22"/>
+    <line x1="17" y1="174" x2="335" y2="174" stroke="#8a6d20" stroke-width="1"/>
+    <text x="24" y="186" fill="#8e8a98" font-family="monospace" font-size="10">SPC:Play ,/.:Trk +/-:Vol D:SD S:Shf</text>
+  </g>
+
+  <!-- Bottom caption -->
+  <text x="440" y="320" text-anchor="middle" fill="#6f6b7d" font-family="-apple-system, sans-serif" font-size="12">Flicker-free M5Canvas double buffer · Built-in PROGMEM catalog · M5Launcher compatible</text>
+</svg>
