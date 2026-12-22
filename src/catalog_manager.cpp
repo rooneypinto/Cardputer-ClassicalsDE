@@ -3,25 +3,32 @@
 #include <SD.h>
 
 #include "audio_source_https.h"
+#include "embedded_catalog.h"
 
-// Built-in fallback catalog (PROGMEM) so the firmware works immediately even without an SD card.
-static const char kEmbeddedCatalogTsv[] PROGMEM =
-    "#CLASSICALS_TSV\t1\n"
-    "#SERVERS\thttps://library3.classicalmusicarchive.org\thttps://library2.classicalmusicarchive.org\thttps://library.classicalmusicarchive.org\n"
-    "C\tJohann Sebastian Bach\t1685 - 1750\n"
-    "T\tAir on the G String, BWV 1068\tAir on the G String, BWV 1068\t124\t0\t/music/Bach/Air%20on%20the%20G%20String%20-%20BWV%201068/original/Classicals.de%20-%20Bach%20-%20Air%20on%20the%20G%20String%20-%20BWV%201068%20-%20Arranged%20for%20Woodwinds%20and%20Strings.mp3\n"
-    "C\tLudwig van Beethoven\t1770 - 1827\n"
-    "T\tCoriolan Overture, Op. 62\tCoriolan Overture, Op. 62\t499\t0\t/music/Beethoven/Coriolan%20Overture%2C%20Op.%2062/external/Classicals.de%20-%20Beethoven%20-%20Coriolan%20Overture%20-%20Op.62.mp3\n"
-    "C\tJohannes Brahms\t1833 - 1897\n"
-    "T\t4 Serious Songs, Op. 121\tI. Andante - Arranged for Piano\t211\t0\t/music/Brahms/4%20Serious%20Songs%2C%20Op.%20121/original/Classicals.de%20-%20Brahms%20-%204%20Serious%20Songs%2C%20Op.%20121%20-%20I.%20Andante%20-%20Arranged%20for%20Piano.mp3\n"
-    "C\tFrederic Chopin\t1810 - 1849\n"
-    "T\tAllegro de concert, Op. 46\tAllegro de concert in A major, Op. 46\t760\t2\t/music/Chopin/Other%20Works/Allegro%20de%20concert%20in%20A%20major%2C%20Op.%2046/external/Classicals.de%20-%20Chopin%20-%20Allegro%20de%20concert%2C%20Op.%2046.mp3\n"
-    "C\tClaude Debussy\t1862 - 1918\n"
-    "T\tArabesques, L. 66\tArabesque No. 1, L. 66\t262\t0\t/music/Debussy/Arabesques%2C%20L.%2066/Arabesque%20No.%201/original/Classicals.de%20-%20Debussy%20-%20Arabesque%20No.%201%20-%20L.%2066.mp3\n"
-    "C\tAntonin Dvorak\t1841 - 1904\n"
-    "T\tHumoresques, Op. 101\tHumoresques, Op. 101, B. 187\t1363\t0\t/music/Dvorak/Humoresques%2C%20Op.%20101/original/Classicals.de%20-%20Dvorak%20-%20Humoresques%20-%20Op.%20101%20B.%20187%20No.%201%20-%208%20(Complete)%20%26%20B.%20138%20-%20Concert%20Grand%20Mix.mp3\n"
-    "C\tWolfgang Amadeus Mozart\t1756 - 1791\n"
-    "T\tCosi fan tutte, K. 588\tCome scoglio\t346\t0\t/music/Mozart/Cosi%20fan%20tutte%2C%20K.%20588/external/Classicals.de%20-%20Cosi%20Fan%20Tutte%2C%20Come%20Scoglio%20-%20Mozart%2C%20Wolfgang%20Amadeus%20%28MIT%20Symphony%20Orchestra%29.mp3\n";
+namespace {
+
+// Reads a single line from Flash/PROGMEM catalog without copying the entire 322 KB buffer.
+bool readEmbeddedLine(size_t offset, char* outBuf, size_t outSize, size_t& nextOffset) {
+    if (kEmbeddedCatalogTsv[offset] == '\0') {
+        nextOffset = offset;
+        return false;
+    }
+    size_t i = 0;
+    while (kEmbeddedCatalogTsv[offset] != '\0' && kEmbeddedCatalogTsv[offset] != '\n') {
+        char c = kEmbeddedCatalogTsv[offset++];
+        if (c != '\r' && i + 1 < outSize) {
+            outBuf[i++] = c;
+        }
+    }
+    outBuf[i] = '\0';
+    if (kEmbeddedCatalogTsv[offset] == '\n') {
+        offset++;
+    }
+    nextOffset = offset;
+    return true;
+}
+
+} // namespace
 
 bool CatalogManager::begin(bool sdMounted) {
     _sdMounted = sdMounted;
@@ -105,29 +112,26 @@ bool CatalogManager::indexFromSD() {
 }
 
 void CatalogManager::indexFromEmbedded() {
-    const char* p = kEmbeddedCatalogTsv;
+    char lineBuf[512];
     size_t offset = 0;
+    size_t nextOffset = 0;
     String parts[8];
     size_t count = 0;
     int currentComposer = -1;
 
-    while (p[offset] != '\0') {
-        size_t lineStart = offset;
-        while (p[offset] != '\0' && p[offset] != '\n') {
-            offset++;
-        }
-        String line = String(p + lineStart).substring(0, offset - lineStart);
-        if (p[offset] == '\n') offset++;
-        line.trim();
-        if (line.length() == 0) continue;
+    while (readEmbeddedLine(offset, lineBuf, sizeof(lineBuf), nextOffset)) {
+        offset = nextOffset;
+        if (lineBuf[0] == '\0') continue;
 
-        if (line.startsWith("#SERVERS\t")) {
+        if (strncmp(lineBuf, "#SERVERS\t", 9) == 0) {
+            String line(lineBuf);
             splitTabs(line, parts, 8, count);
             _servers.clear();
             for (size_t i = 1; i < count; ++i) {
                 if (parts[i].length() > 0) _servers.push_back(parts[i]);
             }
-        } else if (line.startsWith("C\t")) {
+        } else if (lineBuf[0] == 'C' && lineBuf[1] == '\t') {
+            String line(lineBuf);
             splitTabs(line, parts, 4, count);
             if (count >= 2) {
                 ComposerEntry ce{};
@@ -139,7 +143,7 @@ void CatalogManager::indexFromEmbedded() {
                 _composers.push_back(ce);
                 currentComposer = static_cast<int>(_composers.size()) - 1;
             }
-        } else if (line.startsWith("T\t") && currentComposer >= 0) {
+        } else if (lineBuf[0] == 'T' && lineBuf[1] == '\t' && currentComposer >= 0) {
             _composers[currentComposer].trackCount++;
             _totalTracks++;
         }
@@ -188,18 +192,16 @@ void CatalogManager::getTracksForComposer(size_t composerIdx, std::vector<TrackI
         }
         f.close();
     } else {
-        const char* p = kEmbeddedCatalogTsv;
+        char lineBuf[512];
         size_t offset = ce.fileOffset;
-        while (p[offset] != '\0' && outTracks.size() < 120) {
+        size_t nextOffset = 0;
+        while (outTracks.size() < 120 && readEmbeddedLine(offset, lineBuf, sizeof(lineBuf), nextOffset)) {
             uint32_t linePos = static_cast<uint32_t>(offset);
-            size_t lineStart = offset;
-            while (p[offset] != '\0' && p[offset] != '\n') offset++;
-            String line = String(p + lineStart).substring(0, offset - lineStart);
-            if (p[offset] == '\n') offset++;
-            line.trim();
-            if (line.startsWith("C\t")) break;
-            if (!line.startsWith("T\t")) continue;
+            offset = nextOffset;
+            if (lineBuf[0] == 'C' && lineBuf[1] == '\t') break;
+            if (!(lineBuf[0] == 'T' && lineBuf[1] == '\t')) continue;
 
+            String line(lineBuf);
             splitTabs(line, parts, 7, count);
             if (count < 6) continue;
 
@@ -232,67 +234,66 @@ void CatalogManager::searchTracks(const String& query, std::vector<TrackItem>& o
 
     String parts[7];
     size_t count = 0;
+    String currentComposer;
+    String currentComposerLow;
+
+    auto processLine = [&](const String& line, uint32_t linePos, bool fromEmbedded) {
+        if (line.startsWith("C\t")) {
+            splitTabs(line, parts, 4, count);
+            if (count >= 2) {
+                currentComposer = parts[1];
+                currentComposerLow = currentComposer;
+                currentComposerLow.toLowerCase();
+            }
+        } else if (line.startsWith("T\t")) {
+            splitTabs(line, parts, 7, count);
+            if (count < 6) return;
+
+            String workLow = parts[1];
+            workLow.toLowerCase();
+            String titleLow = parts[2];
+            titleLow.toLowerCase();
+
+            if (currentComposerLow.indexOf(q) >= 0 || workLow.indexOf(q) >= 0 || titleLow.indexOf(q) >= 0) {
+                TrackItem t{};
+                strlcpy(t.composer, currentComposer.c_str(), sizeof(t.composer));
+                strlcpy(t.work, parts[1].c_str(), sizeof(t.work));
+                strlcpy(t.title, parts[2].c_str(), sizeof(t.title));
+                t.durationSec = static_cast<uint16_t>(parts[3].toInt());
+                t.serverIdx = static_cast<uint8_t>(parts[4].toInt());
+                t.lineOffset = linePos;
+                t.fromEmbedded = fromEmbedded;
+                t.isOfflineOnly = false;
+                if (_sdMounted) {
+                    String cp = buildCachePath(t);
+                    if (SD.exists(cp.c_str())) {
+                        strlcpy(t.localPath, cp.c_str(), sizeof(t.localPath));
+                    }
+                }
+                outTracks.push_back(t);
+            }
+        }
+    };
 
     if (_usingSD) {
         File f = SD.open(SD_CATALOG_PATH, FILE_READ);
         if (!f) return;
-
-        String currentComposer;
-        String currentComposerLow;
-
         while (f.available() && outTracks.size() < maxResults) {
             uint32_t linePos = f.position();
             String line = f.readStringUntil('\n');
             line.trim();
-
-            if (line.startsWith("C\t")) {
-                splitTabs(line, parts, 4, count);
-                if (count >= 2) {
-                    currentComposer = parts[1];
-                    currentComposerLow = currentComposer;
-                    currentComposerLow.toLowerCase();
-                }
-            } else if (line.startsWith("T\t")) {
-                splitTabs(line, parts, 7, count);
-                if (count < 6) continue;
-
-                String workLow = parts[1];
-                workLow.toLowerCase();
-                String titleLow = parts[2];
-                titleLow.toLowerCase();
-
-                if (currentComposerLow.indexOf(q) >= 0 || workLow.indexOf(q) >= 0 || titleLow.indexOf(q) >= 0) {
-                    TrackItem t{};
-                    strlcpy(t.composer, currentComposer.c_str(), sizeof(t.composer));
-                    strlcpy(t.work, parts[1].c_str(), sizeof(t.work));
-                    strlcpy(t.title, parts[2].c_str(), sizeof(t.title));
-                    t.durationSec = static_cast<uint16_t>(parts[3].toInt());
-                    t.serverIdx = static_cast<uint8_t>(parts[4].toInt());
-                    t.lineOffset = linePos;
-                    t.fromEmbedded = false;
-                    t.isOfflineOnly = false;
-                    if (_sdMounted) {
-                        String cp = buildCachePath(t);
-                        if (SD.exists(cp.c_str())) {
-                            strlcpy(t.localPath, cp.c_str(), sizeof(t.localPath));
-                        }
-                    }
-                    outTracks.push_back(t);
-                }
-            }
+            processLine(line, linePos, false);
         }
         f.close();
     } else {
-        for (size_t i = 0; i < _composers.size() && outTracks.size() < maxResults; ++i) {
-            std::vector<TrackItem> compTracks;
-            getTracksForComposer(i, compTracks);
-            for (const auto& t : compTracks) {
-                String hay = String(t.composer) + " " + t.work + " " + t.title;
-                hay.toLowerCase();
-                if (hay.indexOf(q) >= 0) {
-                    outTracks.push_back(t);
-                    if (outTracks.size() >= maxResults) break;
-                }
+        char lineBuf[512];
+        size_t offset = 0;
+        size_t nextOffset = 0;
+        while (outTracks.size() < maxResults && readEmbeddedLine(offset, lineBuf, sizeof(lineBuf), nextOffset)) {
+            uint32_t linePos = static_cast<uint32_t>(offset);
+            offset = nextOffset;
+            if ((lineBuf[0] == 'C' || lineBuf[0] == 'T') && lineBuf[1] == '\t') {
+                processLine(String(lineBuf), linePos, true);
             }
         }
     }
@@ -346,10 +347,12 @@ String CatalogManager::resolveTrackUrl(const TrackItem& track) const {
         line = f.readStringUntil('\n');
         f.close();
     } else {
-        const char* p = kEmbeddedCatalogTsv + track.lineOffset;
-        size_t len = 0;
-        while (p[len] != '\0' && p[len] != '\n') len++;
-        line = String(p).substring(0, len);
+        char lineBuf[512];
+        size_t nextOffset = 0;
+        if (!readEmbeddedLine(track.lineOffset, lineBuf, sizeof(lineBuf), nextOffset)) {
+            return "";
+        }
+        line = String(lineBuf);
     }
 
     line.trim();
