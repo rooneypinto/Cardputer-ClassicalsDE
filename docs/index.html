@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cardputer Classicals.de — Pocket Classical Music Streamer</title>
+  <meta name="description" content="Open-source firmware for M5Stack Cardputer-Adv: stream 1,225+ Classicals.de recordings over Wi-Fi or save offline to microSD with ES8311 & 3.5 mm audio." />
+  <style>
+    :root {
+      --bg: #0c0b10;
+      --surface: #16151e;
+      --surface-2: #201e2b;
+      --gold: #d4af37;
+      --gold-bright: #f6d365;
+      --text: #f5f0e6;
+      --muted: #9893a6;
+      --green: #34d399;
+      --border: #2e2b3d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1b1826 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    a { color: var(--gold-bright); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-bottom: 1.2rem; }
+    .pill {
+      font-size: 0.78rem; padding: 0.25rem 0.7rem; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill strong { color: var(--gold-bright); }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      color: var(--gold-bright);
+      letter-spacing: 0.5px;
+      margin-bottom: 0.75rem;
+    }
+    .subtitle { max-width: 700px; margin: 0 auto 1.6rem; color: var(--muted); font-size: 1.05rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.75rem 1.35rem; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; opacity: 0.95; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: #121016; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Interactive 240x135 Cardputer-Adv Simulator */
+    .sim-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 1.5rem; margin: 2.25rem 0; text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .sim-bezel {
+      display: inline-block; background: #23232c; border: 2px solid #3c394d;
+      border-radius: 16px; padding: 14px; max-width: 100%;
+    }
+    .sim-screen {
+      width: 360px; max-width: 100%; height: 202px; background: #000;
+      border: 1.5px solid #4a455d; border-radius: 6px; overflow: hidden;
+      display: flex; flex-direction: column; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .sim-header {
+      background: #1c1b22; border-bottom: 1.5px solid #8a6d20;
+      padding: 5px 10px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.88rem; color: var(--gold-bright); font-weight: 700;
+    }
+    .sim-badges { font-size: 0.7rem; display: flex; gap: 8px; }
+    .sim-badges .sd { color: var(--gold-bright); }
+    .sim-badges .wifi { color: var(--green); }
+    .sim-body { flex: 1; padding: 8px 10px; font-size: 0.86rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .sim-row { padding: 3px 6px; border-radius: 3px; display: flex; justify-content: space-between; color: var(--text); }
+    .sim-row.active { background: #292638; color: var(--gold-bright); font-weight: 700; }
+    .sim-footer {
+      background: #1c1b22; border-top: 1px solid #8a6d20;
+      padding: 3px 8px; font-size: 0.66rem; color: var(--muted);
+    }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1rem; }
+    .tab-btn {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 0.4rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    }
+    .tab-btn.active { background: #2d273c; color: var(--gold-bright); border-color: var(--gold); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 2rem 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem;
+    }
+    .card h3 { color: var(--gold-bright); font-size: 1.05rem; margin-bottom: 0.45rem; }
+    .card p, .card li { color: var(--muted); font-size: 0.92rem; }
+    .card ol, .card ul { padding-left: 1.2rem; }
+    h2 {
+      font-family: Georgia, serif; color: var(--gold-bright); font-size: 1.45rem;
+      margin: 2.2rem 0 0.85rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--gold-bright); background: var(--surface); }
+    td { color: var(--muted); }
+    code { background: var(--surface-2); padding: 0.12rem 0.35rem; border-radius: 4px; color: var(--text); font-size: 0.86em; }
+    footer {
+      margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+      text-align: center; color: var(--muted); font-size: 0.86rem;
+    }
+    .progress-bar { width: 100%; height: 9px; border: 1px solid #8a6d20; border-radius: 2px; background: #100f16; margin: 4px 0; overflow: hidden; }
+    .progress-fill { width: 58%; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-row">
+        <span class="pill"><strong>Hardware</strong> M5Stack Cardputer-Adv</span>
+        <span class="pill"><strong>Catalog</strong> 1,225+ Recordings</span>
+        <span class="pill"><strong>Audio</strong> ES8311 + 3.5 mm</span>
+        <span class="pill"><strong>Privacy</strong> 100% Local · Zero Tracking</span>
+      </div>
+      <h1>Cardputer Classicals.de</h1>
+      <p class="subtitle">
+        Open-source firmware for the M5Stack Cardputer-Adv to stream classical music from Classicals.de over Wi-Fi
+        or save recordings offline to your microSD card — with a flicker-free 240×135 interface and M5Launcher support.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/rooneypinto/Cardputer-ClassicalsDE/releases/latest">Download Latest .bin</a>
+        <a class="btn btn-secondary" href="https://github.com/rooneypinto/Cardputer-ClassicalsDE">View on GitHub</a>
+      </div>
+    </header>
+
+    <section class="sim-card" aria-label="Interactive Screen Preview">
+      <div class="sim-bezel">
+        <div class="sim-screen" id="sim-screen"></div>
+      </div>
+      <div class="sim-controls">
+        <button class="tab-btn active" onclick="showScreen('home', this)">1. Menu</button>
+        <button class="tab-btn" onclick="showScreen('composers', this)">2. Composers</button>
+        <button class="tab-btn" onclick="showScreen('playing', this)">3. Now Playing</button>
+        <button class="tab-btn" onclick="showScreen('offline', this)">4. Offline (SD)</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Single-File Install (iOS / Android)</h3>
+        <p>All 92 composers and 1,225 tracks are embedded in Flash (<code>PROGMEM</code>). Upload <code>Cardputer-ClassicalsDE.bin</code> via M5Launcher WebUI or microSD and start listening immediately.</p>
+      </div>
+      <div class="card">
+        <h3>Wi-Fi Streaming &amp; Offline SD</h3>
+        <p>Streams MP3s directly over HTTPS on Core 0 while rendering UI on Core 1. Press <code>D</code> on any track to save it to <code>/classicals/</code> on your microSD card.</p>
+      </div>
+      <div class="card">
+        <h3>Zero Tracking &amp; GDPR Clean</h3>
+        <p>Zero telemetry, zero cookies, zero accounts, and zero cloud relays. Wi-Fi credentials stay strictly in your device's local NVS flash.</p>
+      </div>
+    </div>
+
+    <h2>Quick Install with M5Launcher</h2>
+    <div class="card">
+      <ol>
+        <li>Download <code>Cardputer-ClassicalsDE.bin</code> from <a href="https://github.com/rooneypinto/Cardputer-ClassicalsDE/releases/latest">GitHub Releases</a>.</li>
+        <li>Upload it via <strong>M5Launcher WebUI</strong> (from iPhone, Android, or desktop browser) or copy it to your microSD card.</li>
+        <li>Launch <code>Cardputer-ClassicalsDE.bin</code> in M5Launcher, open <strong>5. Wi-Fi Setup</strong>, connect to 2.4 GHz Wi-Fi, and enjoy.</li>
+      </ol>
+    </div>
+
+    <h2>Keyboard Controls</h2>
+    <table>
+      <thead><tr><th>Context</th><th>Keys</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>Menus &amp; Lists</td><td><code>;</code> / <code>.</code></td><td>Move Up / Down</td></tr>
+        <tr><td>Composers</td><td><code>A</code>–<code>Z</code></td><td>Jump to composer initial</td></tr>
+        <tr><td>General</td><td><code>Enter</code> / <code>`</code> (ESC)</td><td>Select / Go Back</td></tr>
+        <tr><td>Now Playing</td><td><code>Space</code> or <code>Enter</code></td><td>Play / Pause</td></tr>
+        <tr><td>Now Playing</td><td><code>,</code> / <code>/</code> (or <code>P</code> / <code>N</code>)</td><td>Previous / Next Track</td></tr>
+        <tr><td>Now Playing</td><td><code>+</code> / <code>-</code> (or <code>;</code> / <code>.</code>)</td><td>Volume Up / Down</td></tr>
+        <tr><td>Now Playing</td><td><code>D</code> / <code>S</code> / <code>X</code></td><td>Save Offline (SD) / Shuffle / Stop</td></tr>
+      </tbody>
+    </table>
+
+    <footer>
+      <p>
+        Firmware licensed under <a href="https://github.com/rooneypinto/Cardputer-ClassicalsDE/blob/main/LICENSE">MIT</a>.
+        All classical recordings belong to <a href="https://www.classicals.de/">Classicals.de</a> (Gregor Quendel) under <strong>CC BY-NC 4.0</strong> (Non-Commercial).
+      </p>
+      <p style="margin-top: 0.45rem;">
+        This static page uses zero cookies and zero analytics (GDPR compliant).
+        Made using AI agents, supervised by <a href="https://github.com/rooneypinto">Rooney Pinto</a>.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const screens = {
+      home: {
+        title: "Classicals.de",
+        body: `
+          <div class="sim-row active"><span>&gt; 1. Composers</span><span></span></div>
+          <div class="sim-row"><span>&nbsp;&nbsp;2. Search Catalog</span><span></span></div>
+          <div class="sim-row"><span>&nbsp;&nbsp;3. Offline (SD)</span><span></span></div>
+          <div class="sim-row"><span>&nbsp;&nbsp;4. Now Playing</span><span></span></div>
+          <div class="sim-row"><span>&nbsp;&nbsp;5. Wi-Fi Setup</span><span></span></div>
+        `,
+        footer: "92 comp | 1225 trk | ;/. Nav  ENT:Open"
+      },
+      composers: {
+        title: "Composers",
+        body: `
+          <div class="sim-row"><span>Johann Sebastian Bach</span><span style="color:#9893a6">54</span></div>
+          <div class="sim-row active"><span>Ludwig van Beethoven</span><span style="color:#f6d365">72</span></div>
+          <div class="sim-row"><span>Johannes Brahms</span><span style="color:#9893a6">38</span></div>
+          <div class="sim-row"><span>Frederic Chopin</span><span style="color:#9893a6">96</span></div>
+          <div class="sim-row"><span>Claude Debussy</span><span style="color:#9893a6">29</span></div>
+        `,
+        footer: "A-Z:Jump  ;/.:Move  ENT:Open  ESC:Back"
+      },
+      playing: {
+        title: "Now Playing",
+        body: `
+          <div style="color:#f6d365;font-size:0.8rem;">Ludwig van Beethoven</div>
+          <div style="color:#fff;font-size:0.98rem;font-weight:700;">Coriolan Overture, Op. 62</div>
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-top:2px;">
+            <span style="color:#34d399;font-weight:700;">PLAYING</span>
+            <span><span style="color:#34d399;">[SD]</span> <span style="color:#f6d365;">[SHF]</span></span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;margin-top:2px;">
+            <span>04:32<span style="color:#9893a6;">/08:19</span></span>
+            <span style="color:#f6d365;">VOL 75%</span>
+          </div>
+        `,
+        footer: "SPC:Play ,/.:Trk +/-:Vol D:SD S:Shf"
+      },
+      offline: {
+        title: "Offline (SD)",
+        body: `
+          <div class="sim-row active"><span>Beethoven - Coriolan Overture</span><span style="color:#34d399">[SD]</span></div>
+          <div class="sim-row"><span>Bach - Air on the G String</span><span style="color:#34d399">[SD]</span></div>
+          <div class="sim-row"><span>Debussy - Arabesque No. 1</span><span style="color:#34d399">[SD]</span></div>
+          <div class="sim-row"><span>Chopin - Allegro de concert</span><span style="color:#34d399">[SD]</span></div>
+          <div class="sim-row"><span>Mozart - Come scoglio</span><span style="color:#34d399">[SD]</span></div>
+        `,
+        footer: ";/.:Move  ENT:Play  ESC/DEL:Back"
+      }
+    };
+
+    function showScreen(key, btn) {
+      const s = screens[key];
+      document.getElementById("sim-screen").innerHTML = `
+        <div class="sim-header">
+          <span>${s.title}</span>
+          <span class="sim-badges"><span class="sd">SD</span><span class="wifi">WIFI</span></span>
+        </div>
+        <div class="sim-body">${s.body}</div>
+        <div class="sim-footer">${s.footer}</div>
+      `;
+      if (btn) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+    }
+    showScreen("home");
+  </script>
+</body>
+</html>
