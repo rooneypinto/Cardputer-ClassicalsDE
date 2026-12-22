@@ -60,7 +60,8 @@ private:
     void drawToastOverlay();
 
     static String formatTime(uint32_t sec);
-    static String clipText(const String& s, size_t maxChars);
+    static String fitTextToWidth(const String& s, int maxPx);
+    void drawScrollingText(const String& s, int x, int y, int maxPx, uint16_t fg, uint16_t bg);
 
     ConfigManager& _config;
     CatalogManager& _catalog;
@@ -71,6 +72,7 @@ private:
     bool _dirty = true;
     uint32_t _lastRenderMs = 0;
     uint32_t _lastActivityMs = 0;
+    uint32_t _marqueeStartMs = 0;
     bool _screenDimmed = false;
 
     // Menu & list cursors

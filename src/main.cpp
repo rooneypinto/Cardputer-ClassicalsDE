@@ -29,13 +29,14 @@ void setup() {
     Serial.begin(115200);
     M5Cardputer.Display.setRotation(1);
     M5Cardputer.Display.fillScreen(0x1082);
+    M5Cardputer.Display.setFont(&fonts::Font2);
     M5Cardputer.Display.setTextColor(0xD566, 0x1082);
-    M5Cardputer.Display.setTextSize(1);
-    M5Cardputer.Display.setCursor(28, 44);
-    M5Cardputer.Display.print("Classicals.de for Cardputer-Adv");
+    M5Cardputer.Display.setCursor(44, 40);
+    M5Cardputer.Display.print("Classicals.de");
+    M5Cardputer.Display.setFont(&fonts::DejaVu12);
     M5Cardputer.Display.setTextColor(0x8C52, 0x1082);
-    M5Cardputer.Display.setCursor(54, 62);
-    M5Cardputer.Display.print("Initializing hardware...");
+    M5Cardputer.Display.setCursor(48, 66);
+    M5Cardputer.Display.print("Initializing...");
 
     bool sdOk = initSDCard();
     gConfig.begin(sdOk);
@@ -43,9 +44,9 @@ void setup() {
     gAudio.begin(gConfig.getVolume());
 
     if (gConfig.hasWifiCredentials()) {
-        M5Cardputer.Display.fillRect(0, 58, 240, 20, 0x1082);
-        M5Cardputer.Display.setCursor(40, 62);
-        M5Cardputer.Display.printf("Connecting Wi-Fi...");
+        M5Cardputer.Display.fillRect(0, 62, 240, 24, 0x1082);
+        M5Cardputer.Display.setCursor(42, 66);
+        M5Cardputer.Display.print("Connecting Wi-Fi...");
         gConfig.connectWifi(8000);
     }
 
