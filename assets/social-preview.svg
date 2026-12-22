@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Cardputer Classicals.de Social Preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0910"/>
+      <stop offset="55%" stop-color="#14121d"/>
+      <stop offset="100%" stop-color="#1f1a2c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#f6d365"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <!-- Subtle concert hall accent line -->
+  <rect x="0" y="0" width="1280" height="6" fill="url(#gold)"/>
+
+  <!-- Left Column: Branding & Key Features -->
+  <g transform="translate(76, 108)">
+    <rect x="0" y="0" width="236" height="34" rx="17" fill="#231f30" stroke="#8a6d20" stroke-width="1.2"/>
+    <text x="118" y="22" text-anchor="middle" fill="#f6d365" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" font-weight="600">M5Stack Cardputer-Adv</text>
+
+    <text x="0" y="96" fill="#f6d365" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="bold">Cardputer</text>
+    <text x="0" y="156" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif" font-size="54" font-weight="bold">Classicals.de</text>
+
+    <text x="0" y="206" fill="#b4afc4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Pocket Classical Music Streamer</text>
+    <text x="0" y="236" fill="#b4afc4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">&amp; Offline microSD Player</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 278)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="600">
+      <rect x="0" y="0" width="232" height="40" rx="10" fill="#1d1b28" stroke="#3a3550"/>
+      <text x="16" y="26" fill="#f6d365">1,225+ Built-in Tracks</text>
+
+      <rect x="246" y="0" width="220" height="40" rx="10" fill="#1d1b28" stroke="#3a3550"/>
+      <text x="262" y="26" fill="#34d399">Wi-Fi + Offline SD</text>
+
+      <rect x="0" y="54" width="232" height="40" rx="10" fill="#1d1b28" stroke="#3a3550"/>
+      <text x="16" y="80" fill="#e5e0f0">ES8311 · 3.5 mm Audio</text>
+
+      <rect x="246" y="54" width="220" height="40" rx="10" fill="#1d1b28" stroke="#3a3550"/>
+      <text x="262" y="80" fill="#e5e0f0">M5Launcher Ready</text>
+    </g>
+
+    <text x="0" y="438" fill="#7c778c" font-family="ui-monospace, Menlo, monospace" font-size="16">github.com/rooneypinto/Cardputer-ClassicalsDE</text>
+  </g>
+
+  <!-- Right Column: Realistic Cardputer-Adv Screen Mockup -->
+  <g transform="translate(620, 118)" filter="url(#drop)">
+    <rect x="0" y="0" width="584" height="390" rx="26" fill="#23232c" stroke="#454158" stroke-width="3"/>
+    <!-- Screen bezel -->
+    <rect x="26" y="26" width="532" height="304" rx="10" fill="#000000" stroke="#534d68" stroke-width="2"/>
+
+    <!-- Header bar -->
+    <rect x="28" y="28" width="528" height="48" rx="6" fill="#1c1b22"/>
+    <line x1="28" y1="76" x2="556" y2="76" stroke="#8a6d20" stroke-width="2"/>
+    <text x="46" y="60" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="25" font-weight="bold">Now Playing</text>
+    <text x="440" y="58" fill="#f6d365" font-family="ui-monospace, Menlo, monospace" font-size="18" font-weight="bold">SD</text>
+    <text x="486" y="58" fill="#34d399" font-family="ui-monospace, Menlo, monospace" font-size="18" font-weight="bold">WIFI</text>
+
+    <!-- Composer -->
+    <text x="46" y="118" fill="#f6d365" font-family="-apple-system, sans-serif" font-size="24">Ludwig van Beethoven</text>
+    <!-- Track Title -->
+    <text x="46" y="158" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="30" font-weight="bold">Coriolan Overture, Op. 62</text>
+
+    <!-- Status line -->
+    <text x="46" y="198" fill="#34d399" font-family="-apple-system, sans-serif" font-size="21" font-weight="bold">PLAYING</text>
+    <text x="364" y="198" fill="#34d399" font-family="ui-monospace, Menlo, monospace" font-size="19" font-weight="bold">[SD]</text>
+    <text x="434" y="198" fill="#f6d365" font-family="ui-monospace, Menlo, monospace" font-size="19" font-weight="bold">[SHF]</text>
+
+    <!-- Progress bar -->
+    <rect x="46" y="218" width="492" height="18" rx="3" fill="#111018" stroke="#8a6d20" stroke-width="2"/>
+    <rect x="49" y="221" width="290" height="12" rx="2" fill="url(#gold)"/>
+
+    <!-- Time & Volume -->
+    <text x="46" y="274" fill="#ffffff" font-family="ui-monospace, Menlo, monospace" font-size="28" font-weight="bold">04:32</text>
+    <text x="138" y="274" fill="#8e8a98" font-family="ui-monospace, Menlo, monospace" font-size="25">/08:19</text>
+    <text x="538" y="274" text-anchor="end" fill="#f6d365" font-family="ui-monospace, Menlo, monospace" font-size="26" font-weight="bold">VOL 75%</text>
+
+    <!-- Footer bar -->
+    <rect x="28" y="298" width="528" height="30" rx="4" fill="#1c1b22"/>
+    <line x1="28" y1="298" x2="556" y2="298" stroke="#8a6d20" stroke-width="1.5"/>
+    <text x="44" y="319" fill="#9a95aa" font-family="ui-monospace, Menlo, monospace" font-size="16">SPC:Play  ,/.:Trk  +/-:Vol  D:SD  S:Shf</text>
+
+    <!-- Device label below screen -->
+    <text x="292" y="366" text-anchor="middle" fill="#6d6880" font-family="-apple-system, sans-serif" font-size="15" letter-spacing="2">CARDPUTER-ADV · 240 × 135 TFT</text>
+  </g>
+</svg>
