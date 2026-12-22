@@ -20,10 +20,10 @@ Firmware open-source para o **M5Stack Cardputer-Adv** (ESP32-S3 + codec ES8311 +
 ## Instalação Rápida (Sem PC — iOS / Android + M5Launcher)
 
 1. Baixe dois arquivos deste repositório (ou da aba **Releases**):
-   - `dist/Cardputer-ClassicalsDE-M5Launcher.bin`
+   - `dist/Cardputer-ClassicalsDE.bin` (apenas o app Classicals.de)
    - `catalog/catalog.tsv`
 2. Copie `catalog.tsv` para a **raiz do cartão microSD** (`/catalog.tsv`).
-3. Envie `Cardputer-ClassicalsDE-M5Launcher.bin` para o Cardputer-Adv via **M5Launcher WebUI** (pelo navegador do iPhone/Android) ou copie para `/apps/` no microSD e inicie pelo M5Launcher.
+3. Envie `Cardputer-ClassicalsDE.bin` para o Cardputer-Adv via **M5Launcher WebUI** (pelo navegador do iPhone/Android) ou copie para `/apps/` no microSD e inicie pelo M5Launcher.
 4. No primeiro uso, vá em **5. Wi-Fi Setup** para conectar à sua rede 2.4 GHz (ou crie um arquivo `/wifi.txt` no microSD com o SSID na linha 1 e a senha na linha 2).
 
 > **Dica:** O firmware já inclui um catálogo embutido de amostra para funcionar mesmo sem cartão microSD.
@@ -44,8 +44,8 @@ pio device monitor
 ```
 
 Após compilar, dois binários são gerados automaticamente em `dist/`:
-- `dist/Cardputer-ClassicalsDE-M5Launcher.bin` — binário de aplicativo para **M5Launcher**
-- `dist/Cardputer-ClassicalsDE-Merged.bin` — imagem completa (bootloader + partições + app) para flash standalone com `esptool` / web flashers
+- `dist/Cardputer-ClassicalsDE.bin` — apenas o aplicativo **Classicals.de** (pronto para carregar pelo M5Launcher via microSD/WebUI)
+- `dist/Cardputer-ClassicalsDE-Standalone.bin` — imagem completa (bootloader + partições + app) para quem quiser gravar direto sem launcher com `esptool` / web flashers
 
 ---
 

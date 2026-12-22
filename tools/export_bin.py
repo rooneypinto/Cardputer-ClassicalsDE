@@ -10,16 +10,16 @@ def export_firmware_binaries(source, target, env):
     dist_dir.mkdir(parents=True, exist_ok=True)
 
     firmware_bin = build_dir / "firmware.bin"
-    launcher_bin = dist_dir / "Cardputer-ClassicalsDE-M5Launcher.bin"
+    app_bin = dist_dir / "Cardputer-ClassicalsDE.bin"
 
     if firmware_bin.exists():
-        shutil.copy2(firmware_bin, launcher_bin)
-        size_kb = launcher_bin.stat().st_size / 1024.0
-        print(f"[export_bin] Exported M5Launcher binary: {launcher_bin} ({size_kb:.1f} KB)")
+        shutil.copy2(firmware_bin, app_bin)
+        size_kb = app_bin.stat().st_size / 1024.0
+        print(f"[export_bin] Exported app binary (for M5Launcher/SD): {app_bin} ({size_kb:.1f} KB)")
 
     bootloader_bin = build_dir / "bootloader.bin"
     partitions_bin = build_dir / "partitions.bin"
-    merged_bin = dist_dir / "Cardputer-ClassicalsDE-Merged.bin"
+    merged_bin = dist_dir / "Cardputer-ClassicalsDE-Standalone.bin"
     esptool = env.subst("$OBJCOPY")
     platform = env.PioPlatform()
     esptool_py = Path(platform.get_package_dir("tool-esptoolpy") or "") / "esptool.py"
