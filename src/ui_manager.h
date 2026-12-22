@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <M5Cardputer.h>
 #include <vector>
 
 #include "app_types.h"
@@ -60,16 +61,18 @@ private:
     void drawToastOverlay();
 
     static String formatTime(uint32_t sec);
-    static String fitTextToWidth(const String& s, int maxPx);
+    String fitTextToWidth(const String& s, int maxPx);
     void drawScrollingText(const String& s, int x, int y, int maxPx, uint16_t fg, uint16_t bg);
 
     ConfigManager& _config;
     CatalogManager& _catalog;
     AudioEngine& _audio;
+    M5Canvas _canvas{&M5Cardputer.Display};
 
     ScreenId _screen = ScreenId::HOME;
     ScreenId _prevTrackSource = ScreenId::COMPOSERS;
     bool _dirty = true;
+    bool _needsMarquee = false;
     uint32_t _lastRenderMs = 0;
     uint32_t _lastActivityMs = 0;
     uint32_t _marqueeStartMs = 0;

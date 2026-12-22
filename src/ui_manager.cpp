@@ -1,17 +1,15 @@
 #include "ui_manager.h"
 
-#include <M5Cardputer.h>
-
-// Classical Concert Hall palette (RGB565)
-static constexpr uint16_t COL_BG        = 0x1082; // Deep obsidian charcoal (#121116)
-static constexpr uint16_t COL_PANEL     = 0x18E4; // Dark slate panel (#1C1B22)
-static constexpr uint16_t COL_GOLD      = 0xD566; // Warm antique gold (#D4AF37)
-static constexpr uint16_t COL_GOLD_DIM  = 0x7B23; // Muted bronze
-static constexpr uint16_t COL_TEXT      = 0xF79C; // Ivory white (#F5F0E6)
-static constexpr uint16_t COL_MUTED     = 0x8C52; // Muted slate (#8E8A98)
-static constexpr uint16_t COL_GREEN     = 0x3669; // Soft emerald
-static constexpr uint16_t COL_RED       = 0xE228; // Soft crimson
-static constexpr uint16_t COL_SEL_BG    = 0x2946; // Highlighted row
+// High-contrast Classical Concert Hall palette (RGB565, clean in 8-bit sprite)
+static constexpr uint16_t COL_BG        = 0x0000; // Deep black
+static constexpr uint16_t COL_PANEL     = 0x2104; // Dark charcoal bar
+static constexpr uint16_t COL_GOLD      = 0xFEA0; // Warm bright gold
+static constexpr uint16_t COL_GOLD_DIM  = 0x8360; // Muted bronze
+static constexpr uint16_t COL_TEXT      = 0xFFFF; // Crisp ivory white
+static constexpr uint16_t COL_MUTED     = 0x9492; // Muted slate gray
+static constexpr uint16_t COL_GREEN     = 0x26C9; // Soft emerald
+static constexpr uint16_t COL_RED       = 0xF9A6; // Soft crimson
+static constexpr uint16_t COL_SEL_BG    = 0x2126; // Highlighted row
 
 static constexpr int SCREEN_W = 240;
 static constexpr int SCREEN_H = 135;
@@ -36,8 +34,13 @@ UIManager::UIManager(ConfigManager& config, CatalogManager& catalog, AudioEngine
 void UIManager::begin() {
     M5Cardputer.Display.setRotation(1);
     M5Cardputer.Display.setBrightness(185);
-    M5Cardputer.Display.setTextWrap(false);
     M5Cardputer.Display.fillScreen(COL_BG);
+
+    // 8-bit full-screen double buffer (240x135 = 31.6 KB SRAM) eliminates 100% of flicker
+    _canvas.setColorDepth(8);
+    _canvas.createSprite(SCREEN_W, SCREEN_H);
+    _canvas.setTextWrap(false);
+
     _lastActivityMs = millis();
     _marqueeStartMs = _lastActivityMs;
     _dirty = true;
@@ -69,6 +72,7 @@ void UIManager::checkScreenDimmer() {
 void UIManager::openScreen(ScreenId next) {
     _screen = next;
     _marqueeStartMs = millis();
+    _needsMarquee = false;
     _dirty = true;
 }
 
@@ -78,13 +82,11 @@ void UIManager::update() {
     checkScreenDimmer();
 
     uint32_t now = millis();
-    // Periodic refresh for Now Playing (time/marquee) and list marquee scrolling
     bool periodicRefresh = false;
     if (!_screenDimmed) {
-        if (_screen == ScreenId::NOW_PLAYING && (now - _lastRenderMs >= 350)) {
+        if (_screen == ScreenId::NOW_PLAYING && (now - _lastRenderMs >= 300)) {
             periodicRefresh = true;
-        } else if ((_screen == ScreenId::COMPOSERS || _screen == ScreenId::TRACKS || _screen == ScreenId::OFFLINE)
-                   && (now - _lastRenderMs >= 450)) {
+        } else if (_needsMarquee && (now - _lastRenderMs >= 350)) {
             periodicRefresh = true;
         }
     }
@@ -176,35 +178,38 @@ void UIManager::downloadCurrentTrack() {
     String dest = _catalog.buildCachePath(t);
     if (url.length() == 0) return;
 
-    auto& d = M5Cardputer.Display;
-    d.fillRect(0, HEADER_H + 1, SCREEN_W, SCREEN_H - HEADER_H - FOOTER_H - 1, COL_BG);
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(10, 32);
-    d.print("Saving to microSD...");
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_TEXT, COL_BG);
-    d.setCursor(10, 54);
-    d.print(fitTextToWidth(t.title, SCREEN_W - 20));
+    auto drawProgress = [&](uint32_t done, uint32_t total) {
+        _canvas.fillScreen(COL_BG);
+        drawHeader("Save Offline");
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(COL_GOLD, COL_BG);
+        _canvas.setCursor(10, 32);
+        _canvas.print("Saving to microSD...");
+        _canvas.setFont(&fonts::DejaVu12);
+        _canvas.setTextColor(COL_TEXT, COL_BG);
+        _canvas.setCursor(10, 54);
+        _canvas.print(fitTextToWidth(t.title, SCREEN_W - 20));
 
-    bool ok = _audio.downloadToSD(url, dest, [](uint32_t done, uint32_t total) {
-        auto& disp = M5Cardputer.Display;
         int barW = SCREEN_W - 24;
-        disp.drawRect(12, 76, barW, 12, COL_GOLD_DIM);
+        _canvas.drawRect(12, 76, barW, 12, COL_GOLD_DIM);
         int fill = (total > 0) ? static_cast<int>((static_cast<uint64_t>(done) * (barW - 2)) / total) : 0;
         if (fill > barW - 2) fill = barW - 2;
-        if (fill > 0) disp.fillRect(13, 77, fill, 10, COL_GOLD);
+        if (fill > 0) _canvas.fillRect(13, 77, fill, 10, COL_GOLD);
 
-        disp.fillRect(12, 94, 216, 18, COL_BG);
-        disp.setFont(&fonts::DejaVu12);
-        disp.setTextColor(COL_MUTED, COL_BG);
-        disp.setCursor(12, 95);
+        _canvas.setFont(&fonts::DejaVu12);
+        _canvas.setTextColor(COL_MUTED, COL_BG);
+        _canvas.setCursor(12, 95);
         if (total > 0) {
-            disp.printf("%lu / %lu KB", done / 1024, total / 1024);
+            _canvas.printf("%lu / %lu KB", done / 1024, total / 1024);
         } else {
-            disp.printf("%lu KB", done / 1024);
+            _canvas.printf("%lu KB", done / 1024);
         }
-    });
+        drawFooter("Please wait...");
+        _canvas.pushSprite(0, 0);
+    };
+
+    drawProgress(0, 0);
+    bool ok = _audio.downloadToSD(url, dest, drawProgress);
 
     if (ok) {
         strlcpy(t.localPath, dest.c_str(), sizeof(t.localPath));
@@ -230,13 +235,14 @@ void UIManager::runCatalogSync() {
     openScreen(ScreenId::SYNC_CATALOG);
     render();
 
-    bool ok = _catalog.syncCatalogFromUrl(_config.getCatalogUrl(), [](uint32_t bytes) {
-        auto& d = M5Cardputer.Display;
-        d.fillRect(12, 74, 216, 20, COL_BG);
-        d.setFont(&fonts::Font2);
-        d.setTextColor(COL_GOLD, COL_BG);
-        d.setCursor(12, 74);
-        d.printf("Downloaded: %lu KB", bytes / 1024);
+    bool ok = _catalog.syncCatalogFromUrl(_config.getCatalogUrl(), [&](uint32_t bytes) {
+        _canvas.fillScreen(COL_BG);
+        drawSyncScreen();
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(COL_GOLD, COL_BG);
+        _canvas.setCursor(12, 74);
+        _canvas.printf("Downloaded: %lu KB", bytes / 1024);
+        _canvas.pushSprite(0, 0);
     });
 
     if (ok) {
@@ -249,13 +255,15 @@ void UIManager::runCatalogSync() {
 
 void UIManager::startWifiScan() {
     openScreen(ScreenId::WIFI_LIST);
-    auto& d = M5Cardputer.Display;
-    d.fillScreen(COL_BG);
+    _canvas.fillScreen(COL_BG);
     drawHeader("Wi-Fi Setup");
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(14, 54);
-    d.print("Scanning 2.4 GHz...");
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_GOLD, COL_BG);
+    _canvas.setCursor(14, 54);
+    _canvas.print("Scanning 2.4 GHz...");
+    drawFooter("Please wait...");
+    _canvas.pushSprite(0, 0);
+
     _wifiList = _config.scanNetworks();
     _wifiCursor = 0;
     _dirty = true;
@@ -302,12 +310,15 @@ void UIManager::handleKeyboard() {
                 openScreen(ScreenId::TRACKS);
             } else {
                 _config.saveWifiCredentials(_selectedSsid, _wifiPassInput);
-                auto& d = M5Cardputer.Display;
-                d.fillRect(0, HEADER_H + 1, SCREEN_W, SCREEN_H - HEADER_H - FOOTER_H - 1, COL_BG);
-                d.setFont(&fonts::Font2);
-                d.setTextColor(COL_GOLD, COL_BG);
-                d.setCursor(12, 54);
-                d.print(fitTextToWidth("Connecting " + _selectedSsid + "...", SCREEN_W - 24));
+                _canvas.fillScreen(COL_BG);
+                drawHeader("Wi-Fi Setup");
+                _canvas.setFont(&fonts::Font2);
+                _canvas.setTextColor(COL_GOLD, COL_BG);
+                _canvas.setCursor(12, 54);
+                _canvas.print(fitTextToWidth("Connecting " + _selectedSsid + "...", SCREEN_W - 24));
+                drawFooter("Please wait...");
+                _canvas.pushSprite(0, 0);
+
                 if (_config.connectWifi(12000)) {
                     showToast("Wi-Fi Connected!", COL_GREEN, 2000);
                 } else {
@@ -487,92 +498,84 @@ String UIManager::formatTime(uint32_t sec) {
 }
 
 String UIManager::fitTextToWidth(const String& s, int maxPx) {
-    auto& d = M5Cardputer.Display;
-    if (d.textWidth(s) <= maxPx) return s;
+    if (_canvas.textWidth(s) <= maxPx) return s;
 
     String out = s;
     const String dots = "..";
-    int dotsW = d.textWidth(dots);
-    while (out.length() > 1 && d.textWidth(out) + dotsW > maxPx) {
+    int dotsW = _canvas.textWidth(dots);
+    while (out.length() > 1 && _canvas.textWidth(out) + dotsW > maxPx) {
         out.remove(out.length() - 1);
     }
     return out + dots;
 }
 
 void UIManager::drawScrollingText(const String& s, int x, int y, int maxPx, uint16_t fg, uint16_t bg) {
-    auto& d = M5Cardputer.Display;
-    d.setTextColor(fg, bg);
+    _canvas.setTextColor(fg, bg);
 
-    if (d.textWidth(s) <= maxPx) {
-        d.setCursor(x, y);
-        d.print(s);
+    if (_canvas.textWidth(s) <= maxPx) {
+        _canvas.setCursor(x, y);
+        _canvas.print(s);
         return;
     }
 
-    // Pause 1.2s at start, then scroll 1 character every 350ms, wrap cleanly
+    _needsMarquee = true;
     uint32_t elapsed = millis() - _marqueeStartMs;
-    size_t shift = 0;
     if (elapsed > 1200) {
         String padded = s + "   *   ";
-        shift = ((elapsed - 1200) / 350) % padded.length();
+        size_t shift = ((elapsed - 1200) / 350) % padded.length();
         String rotated = padded.substring(shift) + padded.substring(0, shift);
-        // Trim to fit maxPx without trailing dots while scrolling
-        while (rotated.length() > 1 && d.textWidth(rotated) > maxPx) {
+        while (rotated.length() > 1 && _canvas.textWidth(rotated) > maxPx) {
             rotated.remove(rotated.length() - 1);
         }
-        d.setCursor(x, y);
-        d.print(rotated);
+        _canvas.setCursor(x, y);
+        _canvas.print(rotated);
         return;
     }
 
-    d.setCursor(x, y);
-    d.print(fitTextToWidth(s, maxPx));
+    _canvas.setCursor(x, y);
+    _canvas.print(fitTextToWidth(s, maxPx));
 }
 
 void UIManager::drawHeader(const char* title) {
-    auto& d = M5Cardputer.Display;
-    d.fillRect(0, 0, SCREEN_W, HEADER_H, COL_PANEL);
-    d.drawFastHLine(0, HEADER_H, SCREEN_W, COL_GOLD_DIM);
+    _canvas.fillRect(0, 0, SCREEN_W, HEADER_H, COL_PANEL);
+    _canvas.drawFastHLine(0, HEADER_H, SCREEN_W, COL_GOLD_DIM);
 
-    // Right-side status badges (compact Font0)
-    d.setFont(&fonts::Font0);
-    d.setTextSize(1);
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextSize(1);
     int rx = SCREEN_W - 5;
     bool wifiOk = _config.isWifiConnected();
     const char* wifiTag = wifiOk ? "WIFI" : "NO-W";
     rx -= 26;
-    d.setTextColor(wifiOk ? COL_GREEN : COL_RED, COL_PANEL);
-    d.setCursor(rx, 7);
-    d.print(wifiTag);
+    _canvas.setTextColor(wifiOk ? COL_GREEN : COL_RED, COL_PANEL);
+    _canvas.setCursor(rx, 7);
+    _canvas.print(wifiTag);
 
     if (_catalog.isSdMounted()) {
         rx -= 18;
-        d.setTextColor(COL_GOLD, COL_PANEL);
-        d.setCursor(rx, 7);
-        d.print("SD");
+        _canvas.setTextColor(COL_GOLD, COL_PANEL);
+        _canvas.setCursor(rx, 7);
+        _canvas.print("SD");
     }
 
-    // Crisp DejaVu12 header title
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_GOLD, COL_PANEL);
-    d.setCursor(6, 5);
-    d.print(fitTextToWidth(String(title), rx - 12));
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(COL_GOLD, COL_PANEL);
+    _canvas.setCursor(6, 5);
+    _canvas.print(fitTextToWidth(String(title), rx - 12));
 }
 
 void UIManager::drawFooter(const char* hint) {
-    auto& d = M5Cardputer.Display;
-    d.fillRect(0, SCREEN_H - FOOTER_H, SCREEN_W, FOOTER_H, COL_PANEL);
-    d.drawFastHLine(0, SCREEN_H - FOOTER_H, SCREEN_W, COL_GOLD_DIM);
-    d.setFont(&fonts::Font0);
-    d.setTextSize(1);
-    d.setTextColor(COL_MUTED, COL_PANEL);
-    d.setCursor(5, SCREEN_H - 10);
-    d.print(fitTextToWidth(String(hint), SCREEN_W - 10));
+    _canvas.fillRect(0, SCREEN_H - FOOTER_H, SCREEN_W, FOOTER_H, COL_PANEL);
+    _canvas.drawFastHLine(0, SCREEN_H - FOOTER_H, SCREEN_W, COL_GOLD_DIM);
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextSize(1);
+    _canvas.setTextColor(COL_MUTED, COL_PANEL);
+    _canvas.setCursor(5, SCREEN_H - 10);
+    _canvas.print(fitTextToWidth(String(hint), SCREEN_W - 10));
 }
 
 void UIManager::render() {
-    auto& d = M5Cardputer.Display;
-    d.fillRect(0, HEADER_H + 1, SCREEN_W, SCREEN_H - HEADER_H - FOOTER_H - 1, COL_BG);
+    _needsMarquee = false;
+    _canvas.fillScreen(COL_BG);
 
     switch (_screen) {
         case ScreenId::HOME:         drawHome(); break;
@@ -594,12 +597,14 @@ void UIManager::render() {
     if (_toastMsg.length() > 0) {
         drawToastOverlay();
     }
+
+    // Single atomic SPI push -> zero flicker
+    _canvas.pushSprite(0, 0);
 }
 
 void UIManager::drawHome() {
     drawHeader("Classicals.de");
-    auto& d = M5Cardputer.Display;
-    d.setFont(&fonts::Font2);
+    _canvas.setFont(&fonts::Font2);
 
     const int visible = 5;
     const int rowH = 19;
@@ -609,11 +614,11 @@ void UIManager::drawHome() {
         int y = HEADER_H + 3 + i * rowH;
         bool sel = (idx == _homeCursor);
         uint16_t bg = sel ? COL_SEL_BG : COL_BG;
-        if (sel) d.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
-        d.setTextColor(sel ? COL_GOLD : COL_TEXT, bg);
-        d.setCursor(8, y + 1);
-        d.print(sel ? "> " : "  ");
-        d.print(kHomeItems[idx]);
+        if (sel) _canvas.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
+        _canvas.setTextColor(sel ? COL_GOLD : COL_TEXT, bg);
+        _canvas.setCursor(8, y + 1);
+        _canvas.print(sel ? "> " : "  ");
+        _canvas.print(kHomeItems[idx]);
     }
 
     char foot[48];
@@ -625,7 +630,6 @@ void UIManager::drawHome() {
 
 void UIManager::drawComposers() {
     drawHeader("Composers");
-    auto& d = M5Cardputer.Display;
 
     const auto& comps = _catalog.getComposers();
     int n = static_cast<int>(comps.size());
@@ -639,21 +643,21 @@ void UIManager::drawComposers() {
         int y = HEADER_H + 3 + i * rowH;
         bool sel = (idx == _composerCursor);
         uint16_t bg = sel ? COL_SEL_BG : COL_BG;
-        if (sel) d.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
+        if (sel) _canvas.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
 
-        d.setFont(&fonts::Font2);
+        _canvas.setFont(&fonts::Font2);
         if (sel) {
             drawScrollingText(String(comps[idx].name), 7, y + 1, SCREEN_W - 44, COL_GOLD, bg);
         } else {
-            d.setTextColor(COL_TEXT, bg);
-            d.setCursor(7, y + 1);
-            d.print(fitTextToWidth(String(comps[idx].name), SCREEN_W - 44));
+            _canvas.setTextColor(COL_TEXT, bg);
+            _canvas.setCursor(7, y + 1);
+            _canvas.print(fitTextToWidth(String(comps[idx].name), SCREEN_W - 44));
         }
 
-        d.setFont(&fonts::DejaVu12);
-        d.setTextColor(COL_MUTED, bg);
-        d.setCursor(SCREEN_W - 32, y + 4);
-        d.printf("%3u", comps[idx].trackCount);
+        _canvas.setFont(&fonts::DejaVu12);
+        _canvas.setTextColor(COL_MUTED, bg);
+        _canvas.setCursor(SCREEN_W - 32, y + 4);
+        _canvas.printf("%3u", comps[idx].trackCount);
     }
 
     drawFooter("A-Z:Jump  ;/.:Move  ENT:Open  ESC:Back");
@@ -661,14 +665,13 @@ void UIManager::drawComposers() {
 
 void UIManager::drawTracks(const char* headerTitle) {
     drawHeader(headerTitle);
-    auto& d = M5Cardputer.Display;
 
     int n = static_cast<int>(_activeTracks.size());
     if (n == 0) {
-        d.setFont(&fonts::Font2);
-        d.setTextColor(COL_MUTED, COL_BG);
-        d.setCursor(16, 56);
-        d.print("No recordings found.");
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(COL_MUTED, COL_BG);
+        _canvas.setCursor(16, 56);
+        _canvas.print("No recordings found.");
         drawFooter("ESC/DEL: Back");
         return;
     }
@@ -686,23 +689,23 @@ void UIManager::drawTracks(const char* headerTitle) {
         const TrackItem& t = _activeTracks[idx];
         bool cached = t.isOfflineOnly || t.localPath[0] != '\0';
 
-        if (sel) d.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
+        if (sel) _canvas.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
 
         int maxW = cached ? (SCREEN_W - 42) : (SCREEN_W - 14);
-        d.setFont(&fonts::Font2);
+        _canvas.setFont(&fonts::Font2);
         if (sel) {
             drawScrollingText(String(t.title), 7, y + 1, maxW, COL_GOLD, bg);
         } else {
-            d.setTextColor(COL_TEXT, bg);
-            d.setCursor(7, y + 1);
-            d.print(fitTextToWidth(String(t.title), maxW));
+            _canvas.setTextColor(COL_TEXT, bg);
+            _canvas.setCursor(7, y + 1);
+            _canvas.print(fitTextToWidth(String(t.title), maxW));
         }
 
         if (cached) {
-            d.setFont(&fonts::Font0);
-            d.setTextColor(COL_GREEN, bg);
-            d.setCursor(SCREEN_W - 30, y + 6);
-            d.print("[SD]");
+            _canvas.setFont(&fonts::Font0);
+            _canvas.setTextColor(COL_GREEN, bg);
+            _canvas.setCursor(SCREEN_W - 30, y + 6);
+            _canvas.print("[SD]");
         }
     }
 
@@ -711,50 +714,45 @@ void UIManager::drawTracks(const char* headerTitle) {
 
 void UIManager::drawSearch() {
     drawHeader("Search Catalog");
-    auto& d = M5Cardputer.Display;
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_MUTED, COL_BG);
-    d.setCursor(10, 32);
-    d.print("Composer, work, or title:");
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(COL_MUTED, COL_BG);
+    _canvas.setCursor(10, 32);
+    _canvas.print("Composer, work, or title:");
 
-    d.drawRect(8, 52, SCREEN_W - 16, 28, COL_GOLD);
-    d.fillRect(9, 53, SCREEN_W - 18, 26, COL_PANEL);
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_TEXT, COL_PANEL);
-    d.setCursor(14, 58);
-    d.print(fitTextToWidth(_searchQuery + "_", SCREEN_W - 28));
+    _canvas.drawRect(8, 52, SCREEN_W - 16, 28, COL_GOLD);
+    _canvas.fillRect(9, 53, SCREEN_W - 18, 26, COL_PANEL);
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_TEXT, COL_PANEL);
+    _canvas.setCursor(14, 58);
+    _canvas.print(fitTextToWidth(_searchQuery + "_", SCREEN_W - 28));
 
     drawFooter("Type query  ENT:Search  ESC:Back");
 }
 
 void UIManager::drawNowPlaying() {
     drawHeader("Now Playing");
-    auto& d = M5Cardputer.Display;
     PlayerStatus st = _audio.getStatus();
 
     if (_playQueue.empty() || _playQueueIdx >= _playQueue.size()) {
-        d.setFont(&fonts::Font2);
-        d.setTextColor(COL_MUTED, COL_BG);
-        d.setCursor(24, 56);
-        d.print("No track selected yet.");
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(COL_MUTED, COL_BG);
+        _canvas.setCursor(24, 56);
+        _canvas.print("No track selected yet.");
         drawFooter("ESC: Home");
         return;
     }
 
     const TrackItem& t = _playQueue[_playQueueIdx];
 
-    // Composer (DejaVu12 Gold)
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(8, 26);
-    d.print(fitTextToWidth(String(t.composer), SCREEN_W - 16));
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(COL_GOLD, COL_BG);
+    _canvas.setCursor(8, 26);
+    _canvas.print(fitTextToWidth(String(t.composer), SCREEN_W - 16));
 
-    // Track Title (Font2 Ivory, auto-scrolling if long)
-    d.setFont(&fonts::Font2);
+    _canvas.setFont(&fonts::Font2);
     drawScrollingText(String(t.title), 8, 42, SCREEN_W - 16, COL_TEXT, COL_BG);
 
-    // State + badges line (DejaVu12)
-    d.setFont(&fonts::DejaVu12);
+    _canvas.setFont(&fonts::DejaVu12);
     const char* stStr = "STOPPED";
     uint16_t stCol = COL_MUTED;
     switch (st.state) {
@@ -765,24 +763,23 @@ void UIManager::drawNowPlaying() {
         case PlaybackState::ERROR:       stStr = st.errorMsg[0] ? st.errorMsg : "ERROR"; stCol = COL_RED; break;
         default: break;
     }
-    d.setTextColor(stCol, COL_BG);
-    d.setCursor(8, 63);
-    d.print(fitTextToWidth(String(stStr), 135));
+    _canvas.setTextColor(stCol, COL_BG);
+    _canvas.setCursor(8, 63);
+    _canvas.print(fitTextToWidth(String(stStr), 135));
 
-    d.setFont(&fonts::Font0);
-    d.setTextColor(st.isOffline ? COL_GREEN : COL_GOLD_DIM, COL_BG);
-    d.setCursor(150, 66);
-    d.print(st.isOffline ? "[SD]" : "[NET]");
+    _canvas.setFont(&fonts::Font0);
+    _canvas.setTextColor(st.isOffline ? COL_GREEN : COL_GOLD_DIM, COL_BG);
+    _canvas.setCursor(150, 66);
+    _canvas.print(st.isOffline ? "[SD]" : "[NET]");
 
     if (_config.getShuffle()) {
-        d.setTextColor(COL_GOLD, COL_BG);
-        d.setCursor(184, 66);
-        d.print("[SHF]");
+        _canvas.setTextColor(COL_GOLD, COL_BG);
+        _canvas.setCursor(184, 66);
+        _canvas.print("[SHF]");
     }
 
-    // Progress bar (8px tall)
     int barX = 8, barY = 81, barW = SCREEN_W - 16, barH = 8;
-    d.drawRect(barX, barY, barW, barH, COL_GOLD_DIM);
+    _canvas.drawRect(barX, barY, barW, barH, COL_GOLD_DIM);
     float ratio = 0.0f;
     if (st.bytesTotal > 0) {
         ratio = static_cast<float>(st.bytesRead) / static_cast<float>(st.bytesTotal);
@@ -791,37 +788,35 @@ void UIManager::drawNowPlaying() {
     }
     if (ratio > 1.0f) ratio = 1.0f;
     int fillW = static_cast<int>(ratio * (barW - 2));
-    if (fillW > 0) d.fillRect(barX + 1, barY + 1, fillW, barH - 2, COL_GOLD);
+    if (fillW > 0) _canvas.fillRect(barX + 1, barY + 1, fillW, barH - 2, COL_GOLD);
 
-    // Big, legible Time & Volume (Font2)
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_TEXT, COL_BG);
-    d.setCursor(8, 95);
-    d.print(formatTime(st.elapsedSec));
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_TEXT, COL_BG);
+    _canvas.setCursor(8, 95);
+    _canvas.print(formatTime(st.elapsedSec));
     if (st.totalSec > 0) {
-        d.setTextColor(COL_MUTED, COL_BG);
-        d.print("/");
-        d.print(formatTime(st.totalSec));
+        _canvas.setTextColor(COL_MUTED, COL_BG);
+        _canvas.print("/");
+        _canvas.print(formatTime(st.totalSec));
     }
 
     int volPct = (static_cast<int>(st.volume) * 100) / 255;
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(156, 95);
-    d.printf("VOL %3d%%", volPct);
+    _canvas.setTextColor(COL_GOLD, COL_BG);
+    _canvas.setCursor(156, 95);
+    _canvas.printf("VOL %3d%%", volPct);
 
     drawFooter("SPC:Play ,/.:Trk +/-:Vol D:SD S:Shf");
 }
 
 void UIManager::drawWifiList() {
     drawHeader("Select Wi-Fi");
-    auto& d = M5Cardputer.Display;
 
     int n = static_cast<int>(_wifiList.size());
     if (n == 0) {
-        d.setFont(&fonts::Font2);
-        d.setTextColor(COL_MUTED, COL_BG);
-        d.setCursor(14, 56);
-        d.print("No 2.4 GHz networks.");
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(COL_MUTED, COL_BG);
+        _canvas.setCursor(14, 56);
+        _canvas.print("No 2.4 GHz networks.");
         drawFooter("R:Rescan  ESC:Back");
         return;
     }
@@ -836,17 +831,17 @@ void UIManager::drawWifiList() {
         int y = HEADER_H + 3 + i * rowH;
         bool sel = (idx == _wifiCursor);
         uint16_t bg = sel ? COL_SEL_BG : COL_BG;
-        if (sel) d.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
+        if (sel) _canvas.fillRect(3, y, SCREEN_W - 6, rowH - 1, COL_SEL_BG);
 
-        d.setFont(&fonts::Font2);
-        d.setTextColor(sel ? COL_GOLD : COL_TEXT, bg);
-        d.setCursor(7, y + 1);
-        d.print(fitTextToWidth(_wifiList[idx].ssid, SCREEN_W - 58));
+        _canvas.setFont(&fonts::Font2);
+        _canvas.setTextColor(sel ? COL_GOLD : COL_TEXT, bg);
+        _canvas.setCursor(7, y + 1);
+        _canvas.print(fitTextToWidth(_wifiList[idx].ssid, SCREEN_W - 58));
 
-        d.setFont(&fonts::Font0);
-        d.setTextColor(COL_MUTED, bg);
-        d.setCursor(SCREEN_W - 44, y + 6);
-        d.printf("%ddBm", static_cast<int>(_wifiList[idx].rssi));
+        _canvas.setFont(&fonts::Font0);
+        _canvas.setTextColor(COL_MUTED, bg);
+        _canvas.setCursor(SCREEN_W - 44, y + 6);
+        _canvas.printf("%ddBm", static_cast<int>(_wifiList[idx].rssi));
     }
 
     drawFooter(";/.:Move  ENT:Select  R:Rescan  ESC:Back");
@@ -854,67 +849,63 @@ void UIManager::drawWifiList() {
 
 void UIManager::drawWifiPass() {
     drawHeader("Wi-Fi Password");
-    auto& d = M5Cardputer.Display;
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(10, 32);
-    d.print(fitTextToWidth("SSID: " + _selectedSsid, SCREEN_W - 20));
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(COL_GOLD, COL_BG);
+    _canvas.setCursor(10, 32);
+    _canvas.print(fitTextToWidth("SSID: " + _selectedSsid, SCREEN_W - 20));
 
-    d.drawRect(8, 52, SCREEN_W - 16, 28, COL_GOLD);
-    d.fillRect(9, 53, SCREEN_W - 18, 26, COL_PANEL);
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_TEXT, COL_PANEL);
-    d.setCursor(14, 58);
+    _canvas.drawRect(8, 52, SCREEN_W - 16, 28, COL_GOLD);
+    _canvas.fillRect(9, 53, SCREEN_W - 18, 26, COL_PANEL);
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_TEXT, COL_PANEL);
+    _canvas.setCursor(14, 58);
     String masked;
     for (size_t i = 0; i < _wifiPassInput.length(); ++i) masked += '*';
-    d.print(fitTextToWidth(masked + "_", SCREEN_W - 28));
+    _canvas.print(fitTextToWidth(masked + "_", SCREEN_W - 28));
 
     drawFooter("Type password  ENT:Connect  ESC:Back");
 }
 
 void UIManager::drawSyncScreen() {
     drawHeader("Sync Catalog");
-    auto& d = M5Cardputer.Display;
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_TEXT, COL_BG);
-    d.setCursor(12, 42);
-    d.print("Fetching catalog.tsv...");
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_TEXT, COL_BG);
+    _canvas.setCursor(12, 42);
+    _canvas.print("Fetching catalog.tsv...");
     drawFooter("Please wait...");
 }
 
 void UIManager::drawAbout() {
     drawHeader("About & License");
-    auto& d = M5Cardputer.Display;
-    d.setFont(&fonts::Font2);
-    d.setTextColor(COL_GOLD, COL_BG);
-    d.setCursor(8, 26);
-    d.printf("Classicals.de v%s", APP_VERSION);
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextColor(COL_GOLD, COL_BG);
+    _canvas.setCursor(8, 26);
+    _canvas.printf("Classicals.de v%s", APP_VERSION);
 
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(COL_TEXT, COL_BG);
-    d.setCursor(8, 46);
-    d.print("Audio: classicals.de (G. Quendel)");
-    d.setCursor(8, 62);
-    d.print("License: CC BY-NC 4.0");
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(COL_TEXT, COL_BG);
+    _canvas.setCursor(8, 46);
+    _canvas.print("Audio: classicals.de (G. Quendel)");
+    _canvas.setCursor(8, 62);
+    _canvas.print("License: CC BY-NC 4.0");
 
-    d.setTextColor(COL_MUTED, COL_BG);
-    d.setCursor(8, 80);
-    d.printf("Catalog: %s (%u trk)",
+    _canvas.setTextColor(COL_MUTED, COL_BG);
+    _canvas.setCursor(8, 80);
+    _canvas.printf("Catalog: %s (%u trk)",
         _catalog.isUsingSD() ? "SD" : "Built-in",
         static_cast<unsigned>(_catalog.getTotalTrackCount()));
-    d.setCursor(8, 96);
-    d.printf("Free RAM: %lu KB", static_cast<unsigned long>(ESP.getFreeHeap() / 1024));
+    _canvas.setCursor(8, 96);
+    _canvas.printf("Free RAM: %lu KB", static_cast<unsigned long>(ESP.getFreeHeap() / 1024));
 
     drawFooter("ESC / ENT: Back");
 }
 
 void UIManager::drawToastOverlay() {
-    auto& d = M5Cardputer.Display;
     int boxW = SCREEN_W - 20;
-    d.fillRoundRect(10, SCREEN_H - 40, boxW, 22, 4, COL_PANEL);
-    d.drawRoundRect(10, SCREEN_H - 40, boxW, 22, 4, _toastColor);
-    d.setFont(&fonts::DejaVu12);
-    d.setTextColor(_toastColor, COL_PANEL);
-    d.setCursor(16, SCREEN_H - 35);
-    d.print(fitTextToWidth(_toastMsg, boxW - 12));
+    _canvas.fillRoundRect(10, SCREEN_H - 40, boxW, 22, 4, COL_PANEL);
+    _canvas.drawRoundRect(10, SCREEN_H - 40, boxW, 22, 4, _toastColor);
+    _canvas.setFont(&fonts::DejaVu12);
+    _canvas.setTextColor(_toastColor, COL_PANEL);
+    _canvas.setCursor(16, SCREEN_H - 35);
+    _canvas.print(fitTextToWidth(_toastMsg, boxW - 12));
 }
