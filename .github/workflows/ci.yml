@@ -1,4 +1,4 @@
-name: Build Cardputer-Adv Firmware
+name: CI
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Build Firmware and Export Binaries
+      - name: Build Cardputer-Adv Firmware
         run: pio run
 
       - name: Upload Firmware Artifacts
