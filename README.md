@@ -206,7 +206,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and 
 
 > *Made using AI agents, supervised by [Rooney Pinto](https://github.com/rooneypinto).*
 
-Firmware source code released under the [MIT License](./LICENSE).
+Firmware source code released under the [MIT License](./LICENSE). See [NOTICE](./NOTICE) for third-party audio licensing details.
 
 ---
 

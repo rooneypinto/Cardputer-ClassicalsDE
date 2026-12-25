@@ -1,0 +1,9 @@
+# Third-Party Notices
+
+## Firmware Source Code & Tooling
+The firmware source code and tooling in this repository are licensed under the MIT License. See [`LICENSE`](./LICENSE).
+
+## Classical Music Recordings (Classicals.de)
+This repository does **not** redistribute any audio files. All classical music recordings streamed from Classicals.de belong to Classicals.de (Gregor Quendel) and are licensed separately under Creative Commons Attribution-NonCommercial 4.0 (**CC BY-NC 4.0**), unless noted otherwise at <https://www.classicals.de/>.
+
+See [`docs/LEGAL_AND_ETHICS.md`](./docs/LEGAL_AND_ETHICS.md) for the full copyright, privacy (GDPR), and ethical-use policy.
