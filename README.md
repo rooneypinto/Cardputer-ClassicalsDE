@@ -210,4 +210,4 @@ Firmware source code released under the [MIT License](./LICENSE). See [NOTICE](.
 
 ---
 
-If **Cardputer Classicals.de** brings classical music to your M5Stack Cardputer-Adv, consider giving it a ⭐️! Feel free to [open an issue](https://github.com/rooneypinto/Cardputer-ClassicalsDE/issues) with ideas for new features, UI improvements, or catalog additions.
+**If Cardputer Classicals.de brings classical music to your M5Stack Cardputer-Adv, consider giving it a ⭐ on GitHub — and [open an issue](https://github.com/rooneypinto/Cardputer-ClassicalsDE/issues/new/choose) with a feature idea, a catalog suggestion or a UI improvement.**
