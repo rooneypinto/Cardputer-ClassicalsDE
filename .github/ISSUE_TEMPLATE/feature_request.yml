@@ -1,0 +1,25 @@
+name: Feature Request
+description: Suggest an improvement, UI tweak, or catalog feature for Cardputer Classicals.de.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Problem or idea
+      description: Describe the feature or improvement you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should it work on the Cardputer-Adv (240×135 display and 56-key keyboard)?
+
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: Privacy, Legal & Hardware Alignment
+      options:
+        - label: Does not require redistributing copyrighted audio files or adding telemetry.
